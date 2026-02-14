@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Will you be my Valentine?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      background: #f8f6f7;
+      overflow-x: hidden;
+      transition: background 0.5s ease;
+    }
+
+    body.passcode-active {
+      background: #0f0e0f;
+    }
+
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 32px 20px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+    }
+
+    .page {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 100%;
+      animation: fadeIn 0.35s ease;
+      overflow: visible;
+    }
+
+    .page.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .photo-wrap {
+      width: 100%;
+      max-width: 600px;
+      margin-bottom: 28px;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+    }
+
+    .photo-wrap img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 16px;
+    }
+
+    .card {
+      background: transparent;
+      padding: 28px 24px 16px;
+      width: 100%;
+      overflow: visible;
+    }
+
+    .card h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 20px;
+      line-height: 1.35;
+    }
+
+    .button-group {
+      position: relative;
+      min-height: 52px;
+      margin-top: 28px;
+      padding: 0 8px;
+    }
+
+    .btn {
+      padding: 14px 28px;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: box-shadow 0.2s ease;
+    }
+
+    .btn-yes {
+      background: #c41e5a;
+      color: #fff;
+      position: absolute;
+      left: 50%;
+      transform: translate(calc(-50% - 76px), 0);
+    }
+
+    .btn-yes:hover {
+      box-shadow: 0 6px 24px rgba(196, 30, 90, 0.35);
+    }
+
+    .btn-no {
+      background: #f4a0b0;
+      color: #1a1a1a;
+      position: absolute;
+      left: 50%;
+      transform: translate(calc(-50% + 76px), 0);
+      transition: transform 0.2s ease-out;
+      box-shadow: 0 2px 12px rgba(244, 160, 176, 0.5);
+    }
+
+    .btn-no:hover {
+      background: #f8b4c4;
+      box-shadow: 0 4px 16px rgba(244, 160, 176, 0.6);
+    }
+
+    .btn-no.no-jumping {
+      transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+
+    .btn-no.no-land {
+      animation: noLand 0.5s cubic-bezier(0.33, 1, 0.68, 1) forwards;
+    }
+
+    @keyframes noLand {
+      0% { transform: var(--no-current-transform) scale(1.06); }
+      50% { transform: var(--no-current-transform) scale(0.98); }
+      100% { transform: var(--no-current-transform) scale(1); }
+    }
+
+    /* No button death: shot then fall off the page */
+    .btn-no.no-dead {
+      pointer-events: none;
+      position: fixed;
+      z-index: 50;
+      transition: none;
+    }
+
+    .btn-no.no-shot {
+      animation: noRecoil 0.2s ease-out forwards;
+    }
+
+    @keyframes noRecoil {
+      0% { transform: translate(-50%, 0) scale(1.12); filter: brightness(2) contrast(1.2); }
+      100% { transform: translate(-50%, 0) scale(1); filter: brightness(0.6); }
+    }
+
+    .btn-no.no-falling {
+      animation: noFallOff 1.5s ease-in forwards;
+    }
+
+    @keyframes noFallOff {
+      0% { top: var(--no-start-top); left: var(--no-start-left); transform: translate(-50%, 0) rotate(0deg); opacity: 1; }
+      100% { top: calc(100vh + 120px); left: var(--no-start-left); transform: translate(-50%, 0) rotate(720deg); opacity: 0; }
+    }
+
+    /* Success overlay */
+    .success-overlay {
+      position: fixed;
+      inset: 0;
+      background: #f8f6f7;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .success-overlay.show {
+      display: flex;
+    }
+
+    .success-content {
+      text-align: center;
+      max-width: 2700px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .success-content .success-photo {
+      width: 100%;
+      max-width: 2700px;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+    }
+
+    .success-content .success-photo img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 16px;
+    }
+
+    .success-content p {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #1a1a1a;
+      animation: pulse 1.2s ease infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.85; }
+    }
+
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+      z-index: 101;
+    }
+
+    @keyframes confettiFall {
+      to {
+        transform: translateY(100vh) rotate(720deg);
+        opacity: 0;
+      }
+    }
+
+    /* Passcode page: dark, mysterious */
+    .page.passcode-page {
+      max-width: 260px;
+      margin: 0 auto;
+      animation: passcodeFadeIn 2s ease-out;
+    }
+
+    @keyframes passcodeFadeIn {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+
+    .passcode-page .passcode-box {
+      background: transparent;
+      border: none;
+      padding: 56px 0;
+      width: 100%;
+    }
+
+    .passcode-page .passcode-label {
+      display: none;
+    }
+
+    .passcode-page .passcode-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 1rem;
+      letter-spacing: 0.6em;
+      text-align: center;
+      padding: 14px 12px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.4s ease, background 0.4s ease, color 0.4s ease;
+    }
+
+    .passcode-page .passcode-input::placeholder {
+      color: rgba(255, 255, 255, 0.25);
+      letter-spacing: 0.4em;
+    }
+
+    .passcode-page .passcode-input:focus {
+      border-color: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+
+    .passcode-page .passcode-input::selection {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .passcode-page .passcode-error {
+      font-size: 0.65rem;
+      color: rgba(160, 60, 60, 0.45);
+      margin-top: 24px;
+      min-height: 16px;
+      letter-spacing: 0.2em;
+      font-weight: 500;
+    }
+
+    @media (max-width: 400px) {
+      .button-group .btn-yes { transform: translateX(calc(-50% - 60px)); }
+      .button-group .btn-no { transform: translateX(calc(-50% + 60px)); }
+    }
+  </style>
+</head>
+<body class="passcode-active">
+
+  <div class="container">
+    <!-- Page 0: Passcode gate (dark, mysterious) -->
+    <div class="page passcode-page active" data-page="passcode">
+      <div class="passcode-box">
+        <input type="text" class="passcode-input" id="passcodeInput" placeholder="····" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
+        <div class="passcode-error" id="passcodeError"></div>
+      </div>
+    </div>
+
+    <!-- Question pages: one image, escalating. Last has runaway No. -->
+    <div class="page" data-page="1">
+      <div class="photo-wrap">
+        <img src="photo1.jpeg" alt="Us" onerror="this.src='https://placehold.co/400x400/f0e6ec/c41e5a?text=1'">
+      </div>
+      <div class="card">
+        <h1>Will you be my Valentine?</h1>
+        <div class="button-group">
+          <button class="btn btn-yes" data-action="yes">Yes</button>
+          <button class="btn btn-no" data-action="no">No</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" data-page="2">
+      <div class="photo-wrap">
+        <img src="photo2.jpeg" alt="Us" onerror="this.src='https://placehold.co/400x400/f0e6ec/c41e5a?text=2'">
+      </div>
+      <div class="card">
+        <h1>Wait — I meant, will you <em>please</em> be my Valentine?</h1>
+        <div class="button-group">
+          <button class="btn btn-yes" data-action="yes">Yes</button>
+          <button class="btn btn-no" data-action="no">No</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" data-page="3">
+      <div class="photo-wrap">
+        <img src="photo3.jpeg" alt="Us" onerror="this.src='https://placehold.co/400x400/f0e6ec/c41e5a?text=3'">
+      </div>
+      <div class="card">
+        <h1>I built a whole website for this. A whole website.</h1>
+        <div class="button-group">
+          <button class="btn btn-yes" data-action="yes">Yes</button>
+          <button class="btn btn-no" data-action="no">No</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" data-page="4">
+      <div class="photo-wrap">
+        <img src="photo4.jpeg" alt="Us" onerror="this.src='https://placehold.co/400x400/f0e6ec/c41e5a?text=4'">
+      </div>
+      <div class="card">
+        <h1>What if I asked one more time.</h1>
+        <div class="button-group">
+          <button class="btn btn-yes" data-action="yes">Yes</button>
+          <button class="btn btn-no" data-action="no">No</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="page runaway-enabled" data-page="5">
+      <div class="photo-wrap">
+        <img src="photo5.jpeg" alt="Us" onerror="this.src='https://placehold.co/400x400/f0e6ec/c41e5a?text=5'">
+      </div>
+      <div class="card">
+        <h1>Last chance.</h1>
+        <div class="button-group">
+          <button class="btn btn-yes" data-action="yes">Yes</button>
+          <button class="btn btn-no" data-action="no">No</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="success-overlay" id="successOverlay">
+    <div class="success-content">
+      <div class="success-photo">
+        <img src="photo6.jpeg" alt="Us" onerror="this.style.display='none'">
+      </div>
+      <p>Okay cool, same.</p>
+    </div>
+  </div>
+
+  <script>
+    const PASSCODE = '0808';
+    const TOTAL_PAGES = 6;  // passcode + 5 question pages
+    const FIRST_QUESTION_PAGE_INDEX = 1;  // first page after passcode
+    const LAST_PAGE_INDEX = 5;
+
+    const container = document.querySelector('.container');
+    const successOverlay = document.getElementById('successOverlay');
+    const passcodeInput = document.getElementById('passcodeInput');
+    const passcodeError = document.getElementById('passcodeError');
+
+    let currentPage = 0;
+    let mouseX = -1000, mouseY = -1000;
+    let yesOffsetX = 0, yesOffsetY = 0;
+    let noClickCountLastPage = 0;
+
+    function showPage(index) {
+      const pages = document.querySelectorAll('.page:not(.passcode-page)');
+      const passcodePage = document.querySelector('.page.passcode-page');
+      if (index === 'passcode' || index === 0) {
+        if (passcodePage) passcodePage.classList.add('active');
+        pages.forEach(p => p.classList.remove('active'));
+        document.body.classList.add('passcode-active');
+        currentPage = 0;
+        yesOffsetX = 0;
+        yesOffsetY = 0;
+        return;
+      }
+      if (passcodePage) passcodePage.classList.remove('active');
+      document.body.classList.remove('passcode-active');
+      pages.forEach((el) => {
+        const pageNum = parseInt(el.getAttribute('data-page'), 10);
+        el.classList.toggle('active', pageNum === index);
+      });
+      currentPage = index;
+      yesOffsetX = 0;
+      yesOffsetY = 0;
+      if (index >= FIRST_QUESTION_PAGE_INDEX && index <= LAST_PAGE_INDEX) {
+        const scale = 1 + (index - FIRST_QUESTION_PAGE_INDEX) * 1.35;
+        const yesHalfHeight = 22 * scale;
+        const minGap = 16;
+        const marginTop = Math.max(28, yesHalfHeight + minGap - 26);
+        const yesHalfW = 45 * scale;
+        const noHalfW = 45;
+        const gap = 24;
+        const baseNoOffset = Math.max(76, -76 + yesHalfW + noHalfW + gap);
+        pages.forEach((el) => {
+          const pageNum = parseInt(el.getAttribute('data-page'), 10);
+          if (pageNum === index) {
+            const group = el.querySelector('.button-group');
+            if (group) group.style.marginTop = marginTop + 'px';
+            const noBtn = el.querySelector('.btn-no');
+            if (noBtn && !noBtn.classList.contains('no-dead')) {
+              noBtn.style.transform = `translate(calc(-50% + ${baseNoOffset}px), 0)`;
+            }
+          }
+        });
+      }
+      if (index === LAST_PAGE_INDEX) noClickCountLastPage = 0;
+    }
+
+    function goNext() {
+      if (currentPage < LAST_PAGE_INDEX && currentPage >= FIRST_QUESTION_PAGE_INDEX) {
+        showPage(currentPage + 1);
+      }
+    }
+
+    // Passcode: only allow digits, check on 4 chars
+    passcodeInput.addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+      passcodeError.textContent = '';
+      if (e.target.value.length === 4) {
+        if (e.target.value === PASSCODE) {
+          passcodeInput.value = '';
+          showPage(FIRST_QUESTION_PAGE_INDEX);
+        } else {
+          passcodeError.textContent = 'Incorrect.';
+          e.target.value = '';
+        }
+      }
+    });
+
+    // Cursor magnetism: Yes button is slowly pulled toward the cursor (normal cursor stays)
+    const MAGNET_RADIUS = 200;
+    const PULL_STRENGTH = 0.75;
+    const LERP = 0.12;
+    const MAX_OFFSET = 80;
+
+    document.addEventListener('mousemove', (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+    });
+
+    function tickMagnetism() {
+      if (document.body.classList.contains('passcode-active') || !document.querySelector('.page.active .btn-yes')) {
+        requestAnimationFrame(tickMagnetism);
+        return;
+      }
+      const yesBtn = document.querySelector('.page.active .btn-yes');
+      const group = document.querySelector('.page.active .button-group');
+      if (!yesBtn || !group) {
+        requestAnimationFrame(tickMagnetism);
+        return;
+      }
+      const groupRect = group.getBoundingClientRect();
+      const groupCenterX = groupRect.left + groupRect.width / 2;
+      const groupCenterY = groupRect.top + groupRect.height / 2;
+      const baseYesX = groupCenterX - 76;
+      const baseYesY = groupCenterY;
+      yesOffsetX = 0;
+      yesOffsetY = 0;
+      const scale = 1 + (currentPage - FIRST_QUESTION_PAGE_INDEX) * 1.35;
+      let tx;
+      if (currentPage === LAST_PAGE_INDEX && noClickCountLastPage > 0) {
+        const card = group.closest('.card');
+        const h1 = card ? card.querySelector('h1') : null;
+        const textCenterX = h1 ? h1.getBoundingClientRect().left + h1.getBoundingClientRect().width / 2 : groupCenterX;
+        tx = textCenterX - groupCenterX;
+      } else if (currentPage === LAST_PAGE_INDEX) {
+        const base = window.innerWidth <= 400 ? 60 : 76;
+        tx = -base;
+      } else {
+        const base = window.innerWidth <= 400 ? 60 : 76;
+        tx = -base;
+      }
+      yesBtn.style.transform = `translate(calc(-50% + ${tx}px), 0) translate(0, 0) scale(${scale})`;
+      requestAnimationFrame(tickMagnetism);
+    }
+    tickMagnetism();
+
+    function playNoButtonDeath(noBtn) {
+      const rect = noBtn.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      noBtn.style.setProperty('--no-start-top', rect.top + 'px');
+      noBtn.style.setProperty('--no-start-left', centerX + 'px');
+      noBtn.classList.add('no-dead');
+      noBtn.style.top = rect.top + 'px';
+      noBtn.style.left = centerX + 'px';
+      noBtn.style.transform = 'translate(-50%, 0)';
+      noBtn.classList.add('no-shot');
+      setTimeout(() => {
+        noBtn.classList.remove('no-shot');
+        noBtn.classList.add('no-falling');
+      }, 220);
+    }
+
+    function moveNoButton(btn, group) {
+      const groupRect = group.getBoundingClientRect();
+      const groupCenterX = groupRect.left + groupRect.width / 2;
+      const groupCenterY = groupRect.top + groupRect.height / 2;
+      const btnRect = btn.getBoundingClientRect();
+      const margin = 10;
+      const halfW = btnRect.width / 2;
+      const halfH = btnRect.height / 2;
+      const minX = margin - groupCenterX + halfW;
+      const maxX = window.innerWidth - margin - groupCenterX - halfW;
+      const minY = margin - groupCenterY + halfH;
+      const maxY = window.innerHeight - margin - groupCenterY - halfH;
+      const rangeX = maxX - minX;
+      const rangeY = maxY - minY;
+      const newX = rangeX <= 0 ? (minX + maxX) / 2 : minX + Math.random() * rangeX;
+      const newY = rangeY <= 0 ? (minY + maxY) / 2 : minY + Math.random() * rangeY;
+      const rot = (Math.random() - 0.5) * 140;
+      const scale = 0.85 + Math.random() * 0.35;
+      const tf = `translate(calc(-50% + ${newX}px), ${newY}px) rotate(${rot}deg) scale(${scale})`;
+      const tfBase = `translate(calc(-50% + ${newX}px), ${newY}px) rotate(${rot}deg) scale(${scale})`;
+      btn.classList.remove('no-land');
+      btn.style.setProperty('--no-current-transform', `translate(calc(-50% + ${newX}px), ${newY}px) rotate(${rot}deg)`);
+      btn.classList.add('no-jumping');
+      btn.style.transform = tf;
+      setTimeout(() => {
+        btn.classList.remove('no-jumping');
+        btn.classList.add('no-land');
+        setTimeout(() => {
+          btn.classList.remove('no-land');
+          btn.style.transform = tfBase;
+        }, 520);
+      }, 420);
+    }
+
+    function onYes() {
+      successOverlay.classList.add('show');
+      createConfetti();
+    }
+
+    function createConfetti() {
+      const colors = ['#c41e5a', '#e91e63', '#ad1457', '#1a1a1a'];
+      for (let i = 0; i < 50; i++) {
+        setTimeout(() => {
+          const el = document.createElement('div');
+          el.className = 'confetti';
+          el.style.left = Math.random() * 100 + 'vw';
+          el.style.top = '-10px';
+          el.style.background = colors[Math.floor(Math.random() * colors.length)];
+          el.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+          el.style.animation = `confettiFall ${2 + Math.random() * 2}s ease-out forwards`;
+          document.body.appendChild(el);
+          setTimeout(() => el.remove(), 4000);
+        }, i * 25);
+      }
+    }
+
+    container.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+
+      const action = btn.getAttribute('data-action');
+      const page = btn.closest('.page');
+      const buttonGroup = page.querySelector('.button-group');
+      const noBtn = page.querySelector('.btn-no');
+
+      if (action === 'yes') {
+        onYes();
+        return;
+      }
+
+      if (action === 'no') {
+        const pageIndex = parseInt(page.getAttribute('data-page'), 10);
+        if (!Number.isFinite(pageIndex)) return;
+        if (pageIndex === LAST_PAGE_INDEX) {
+          noClickCountLastPage += 1;
+          if (noClickCountLastPage >= 5) {
+            playNoButtonDeath(noBtn);
+          } else {
+            moveNoButton(noBtn, buttonGroup);
+          }
+        } else {
+          goNext();
+        }
+      }
+    });
+
+    container.addEventListener('touchstart', (e) => {
+      const btn = e.target.closest('.btn-no[data-action="no"]');
+      if (!btn) return;
+      const page = btn.closest('.page');
+      if (page.classList.contains('passcode-page') || page.getAttribute('data-page') !== String(LAST_PAGE_INDEX)) return;
+      e.preventDefault();
+      noClickCountLastPage += 1;
+      if (noClickCountLastPage >= 5) {
+        playNoButtonDeath(btn);
+      } else {
+        moveNoButton(btn, page.querySelector('.button-group'));
+      }
+    }, { passive: false });
+  </script>
+</body>
+</html>
